@@ -1,69 +1,156 @@
-import Image from "next/image";
+import React from 'react';
+import prisma from '@/lib/prisma'; 
+import Link from 'next/link';
+import CalendarWidget from '@/components/CalendarWidget';
+import { getSession } from '@/lib/auth';
+import { logoutAction } from '@/lib/actions';
+import { redirect } from 'next/navigation';
 
-export default function Home() {
+export default async function Dashboard() {
+  const admin = await getSession();
+  if (!admin) redirect('/login');
+
+  const rolesArray = Array.isArray(admin.roles) ? (admin.roles as string[]) : [];
+  const esSuperAdmin = rolesArray.includes('ROLE_SUPER_ADMIN') || rolesArray.includes('SUPER_ADMIN');
+
+  const eventos = await prisma.evento.findMany({
+    orderBy: { fechaInicio: 'asc' },
+    include: {
+      localidad: true,
+      _count: { select: { inscripciones: true } }
+    }
+  });
+
+  const eventoDestacado = eventos[0];
+  const otrosEventos = eventos.slice(1);
+
+  const formatearFecha = (fecha: Date) => {
+    return new Intl.DateTimeFormat('es-AR', {
+      day: '2-digit', month: 'short'
+    }).format(fecha);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="min-h-screen bg-neutral-950 text-neutral-200 font-sans p-4 sm:p-6 md:p-12">
+      <div className="max-w-7xl mx-auto">
+        
+        {/* HEADER RESPONSIVO */}
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 md:mb-8 bg-neutral-900/45 backdrop-blur-xl p-5 md:p-6 rounded-3xl border border-neutral-800">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tighter text-white">EVENTIFY</h1>
+            <p className="text-neutral-400 text-xs mt-1">
+              Sesión: <span className="text-amber-500 font-bold">{admin.email}</span> 
+              <span className="ml-2 bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded-md text-[10px] uppercase font-semibold">
+                {esSuperAdmin ? 'Super Admin' : `Admin: ${admin.localidad?.nombre || 'Local'}`}
+              </span>
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between w-full sm:w-auto gap-4">
+            <div className="w-10 h-10 md:w-11 md:h-11 bg-neutral-900 rounded-full border border-neutral-800 flex items-center justify-center shadow-inner shrink-0">
+              <span className="text-amber-500 font-bold text-sm">
+                {admin.email.substring(0, 2).toUpperCase()}
+              </span>
+            </div>
+            
+            <form action={logoutAction}>
+              <button 
+                type="submit" 
+                className="bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold text-xs px-4 py-2.5 rounded-xl border border-red-500/20 transition-colors"
+              >
+                Cerrar Sesión
+              </button>
+            </form>
+          </div>
+        </header>
+
+        {/* NAVEGACIÓN CON SCROLL HORIZONTAL EN MÓVIL */}
+        <nav className="flex gap-6 md:gap-8 border-b border-neutral-800 mb-8 md:mb-10 pb-4 overflow-x-auto whitespace-nowrap text-sm">
+          <Link href="/" className="text-amber-500 font-bold border-b-2 border-amber-500 pb-[18px]">EVENTOS</Link>
+          <Link href="/inscripciones" className="text-neutral-400 hover:text-white font-medium transition-colors">INSCRIPCIONES</Link>
+          <Link href="/participantes" className="text-neutral-400 hover:text-white font-medium transition-colors">PARTICIPANTES</Link>
+          
+          {esSuperAdmin && (
+            <Link href="/admins" className="text-neutral-400 hover:text-white font-medium transition-colors">ADMINISTRADORES</Link>
+          )}
+        </nav>
+
+        {/* LAYOUT PRINCIPAL */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-8">
+          
+          {/* SIDEBAR */}
+          <aside className="col-span-1 flex flex-col gap-6 md:gap-8">
+            <CalendarWidget eventos={eventos} />
+            
+            <Link 
+              href="/eventos/nuevo" 
+              className="w-full flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-neutral-950 font-bold py-4 rounded-2xl shadow-[0_8px_20px_-5px_rgba(245,158,11,0.3)] transition-all hover:scale-[1.02]"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              + Nuevo Evento
+            </Link>
+          </aside>
+
+          {/* CONTENIDO PRINCIPAL */}
+          <main className="col-span-1 lg:col-span-3 flex flex-col gap-6 md:gap-8">
+            
+            {/* EVENTO DESTACADO */}
+            {eventoDestacado ? (
+              <div className="bg-neutral-900/50 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-neutral-800 relative overflow-hidden group hover:border-amber-500/50 transition-colors">
+                <div className="absolute top-0 right-0 p-6 md:p-8 opacity-10 pointer-events-none">
+                  <span className="text-7xl md:text-9xl font-black text-white">01</span>
+                </div>
+                <div className="relative z-10">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-amber-500 font-bold text-xs uppercase tracking-widest bg-amber-500/10 px-3 py-1 rounded-full">Próximo Evento</span>
+                    <span className="bg-neutral-800 text-neutral-300 text-xs font-semibold px-3 py-1 rounded-full border border-neutral-700">
+                      📍 {eventoDestacado.localidad?.nombre || 'General'}
+                    </span>
+                  </div>
+
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mt-4 mb-2">{eventoDestacado.nombre}</h2>
+                  <p className="text-neutral-400 max-w-md text-sm sm:text-base">{eventoDestacado.descripcion}</p>
+                  
+                  <div className="flex gap-6 mt-6 md:mt-8">
+                    <div>
+                      <p className="text-neutral-500 text-xs uppercase">Fecha</p>
+                      <p className="text-white font-semibold text-sm sm:text-base">{formatearFecha(eventoDestacado.fechaInicio)}</p>
+                    </div>
+                    <div>
+                      <p className="text-neutral-500 text-xs uppercase">Inscriptos</p>
+                      <p className="text-white font-semibold text-sm sm:text-base">{eventoDestacado._count.inscripciones}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-neutral-900/50 p-8 md:p-12 rounded-3xl border border-neutral-800 text-center text-neutral-600 text-sm">
+                No hay eventos cargados en el sistema.
+              </div>
+            )}
+
+            {/* EVENTOS RESTANTES */}
+            {otrosEventos.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {otrosEventos.map((evento) => (
+                  <div key={evento.id} className="bg-neutral-900/50 p-6 rounded-2xl border border-neutral-800 hover:border-neutral-600 transition-all flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-start mb-2 gap-2">
+                        <h3 className="font-bold text-white text-base md:text-lg">{evento.nombre}</h3>
+                        <span className="text-[10px] bg-neutral-800 text-neutral-300 px-2.5 py-1 rounded-full border border-neutral-700 shrink-0">
+                          {evento.localidad?.nombre || 'General'}
+                        </span>
+                      </div>
+                      <p className="text-neutral-500 text-xs sm:text-sm mb-4">🗓️ {formatearFecha(evento.fechaInicio)} • 👥 {evento._count.inscripciones} inscriptos</p>
+                    </div>
+                    <Link href={`/eventos/${evento.id}`} className="text-amber-500 text-sm font-semibold hover:underline">Ver detalles →</Link>
+                  </div>
+                ))}
+              </div>
+            )}
+
+          </main>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }

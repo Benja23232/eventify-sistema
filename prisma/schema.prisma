@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  password     String
+  roles        Json       
+  localidadId  Int?
+  localidad    Localidad? @relation(fields: [localidadId], references: [id])
+}
+
+model Localidad {
+  id            Int            @id @default(autoincrement())
+  nombre        String
+  admins        Admin[]
+  eventos       Evento[]
+  participantes Participante[]
+}
+
+model Evento {
+  id               Int           @id @default(autoincrement())
+  nombre           String
+  descripcion      String?
+  fechaInicio      DateTime
+  fechaFin         DateTime
+  inscripcionAdmin Boolean       @default(true)
+  localidadId      Int?
+  localidad        Localidad?    @relation(fields: [localidadId], references: [id])
+  inscripciones    Inscripcion[]
+}
+
+model Rol {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @unique 
+  inscripciones Inscripcion[]
+}
+
+model Participante {
+  id               Int        @id @default(autoincrement())
+  nombre           String
+  apellido         String
+  dni              String     @unique
+  fechaNacimiento  DateTime
+  celular          String?
+  obraSocial       String?
+  dieta            String?
+  medicacion       String?
+  observaciones    String?
+  grupoSanguineo   String?
+  vacunacion       String?
+  email            String?
+  localidadId      Int?
+  localidad        Localidad? @relation(fields: [localidadId], references: [id])
+  inscripciones    Inscripcion[]
+  tutores          ParticipanteTutor[]
+}
+
+model Tutor {
+  id            Int                 @id @default(autoincrement())
+  nombre        String
+  apellido      String
+  celular       String
+  participantes ParticipanteTutor[]
+}
+
+model Inscripcion {
+  id              Int          @id @default(autoincrement())
+  fechaRegistro   DateTime     @default(now())
+  participanteId  Int
+  participante    Participante @relation(fields: [participanteId], references: [id])
+  eventoId        Int
+  evento          Evento       @relation(fields: [eventoId], references: [id])
+  rolId           Int
+  rol             Rol          @relation(fields: [rolId], references: [id])
+
+  @@unique([participanteId, eventoId, rolId])
+}
+
+model ParticipanteTutor {
+  participanteId Int
+  participante   Participante @relation(fields: [participanteId], references: [id])
+  tutorId        Int
+  tutor          Tutor        @relation(fields: [tutorId], references: [id])
+
+  @@id([participanteId, tutorId]) 
+}
