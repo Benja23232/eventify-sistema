@@ -100,33 +100,46 @@ export default async function Dashboard() {
             
             {/* EVENTO DESTACADO */}
             {eventoDestacado ? (
-              <div className="bg-neutral-900/50 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-neutral-800 relative overflow-hidden group hover:border-amber-500/50 transition-colors">
-                <div className="absolute top-0 right-0 p-6 md:p-8 opacity-10 pointer-events-none">
+              <Link 
+                href={`/eventos/${eventoDestacado.id}`}
+                className="block bg-neutral-900/50 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-neutral-800 relative overflow-hidden group hover:border-amber-500 transition-all cursor-pointer shadow-lg hover:shadow-amber-500/10"
+              >
+                {/* Número gigante de fondo con animación */}
+                <div className="absolute top-0 right-0 p-6 md:p-8 opacity-5 pointer-events-none transition-transform duration-500 group-hover:scale-110 group-hover:opacity-10">
                   <span className="text-7xl md:text-9xl font-black text-white">01</span>
                 </div>
+                
                 <div className="relative z-10">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-amber-500 font-bold text-xs uppercase tracking-widest bg-amber-500/10 px-3 py-1 rounded-full">Próximo Evento</span>
+                    <span className="text-amber-500 font-bold text-xs uppercase tracking-widest bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+                      Próximo Evento
+                    </span>
                     <span className="bg-neutral-800 text-neutral-300 text-xs font-semibold px-3 py-1 rounded-full border border-neutral-700">
                       📍 {eventoDestacado.localidad?.nombre || 'General'}
                     </span>
                   </div>
 
-                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mt-4 mb-2">{eventoDestacado.nombre}</h2>
-                  <p className="text-neutral-400 max-w-md text-sm sm:text-base">{eventoDestacado.descripcion}</p>
+                  {/* Título que cambia de color al hacer hover en la tarjeta */}
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mt-4 mb-2 group-hover:text-amber-400 transition-colors">
+                    {eventoDestacado.nombre}
+                  </h2>
+                  
+                  <p className="text-neutral-400 max-w-md text-sm sm:text-base">
+                    {eventoDestacado.descripcion}
+                  </p>
                   
                   <div className="flex gap-6 mt-6 md:mt-8">
                     <div>
-                      <p className="text-neutral-500 text-xs uppercase">Fecha</p>
-                      <p className="text-white font-semibold text-sm sm:text-base">{formatearFecha(eventoDestacado.fechaInicio)}</p>
+                      <p className="text-neutral-500 text-xs uppercase font-semibold tracking-wider">Fecha</p>
+                      <p className="text-white font-bold text-sm sm:text-base">{formatearFecha(eventoDestacado.fechaInicio)}</p>
                     </div>
                     <div>
-                      <p className="text-neutral-500 text-xs uppercase">Inscriptos</p>
-                      <p className="text-white font-semibold text-sm sm:text-base">{eventoDestacado._count.inscripciones}</p>
+                      <p className="text-neutral-500 text-xs uppercase font-semibold tracking-wider">Inscriptos</p>
+                      <p className="text-white font-bold text-sm sm:text-base">{eventoDestacado._count.inscripciones}</p>
                     </div>
                   </div>
                 </div>
-              </div>
+              </Link>
             ) : (
               <div className="bg-neutral-900/50 p-8 md:p-12 rounded-3xl border border-neutral-800 text-center text-neutral-600 text-sm">
                 No hay eventos cargados en el sistema.
