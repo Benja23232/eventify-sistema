@@ -13,16 +13,28 @@ export async function autoInscripcionAction(prevState: any, formData: FormData) 
     const email = formData.get('email') as string;
     const celular = formData.get('celular') as string;
     const localidadId = parseInt(formData.get('localidadId') as string);
-    const rolId = parseInt(formData.get('rolId') as string);
     
-    // Capturamos y parseamos la fecha de nacimiento
+    // Capturamos el texto libre del rol
+    const rolNombreTexto = formData.get('rolNombre') as string;
     const fechaNacimientoStr = formData.get('fechaNacimiento') as string;
     const fechaNacimiento = new Date(fechaNacimientoStr);
 
-    // 1. Buscar si el participante ya existe por DNI
+    // 1. Buscamos si ya existe un rol con ese texto exacto
+    let rol = await prisma.rol.findFirst({
+      where: { nombre: rolNombreTexto }
+    });
+
+    // 2. Si el rol no existe en la base de datos, lo creamos
+    if (!rol) {
+      rol = await prisma.rol.create({
+        data: { nombre: rolNombreTexto }
+      });
+    }
+
+    // 3. Buscar si el participante ya existe por DNI
     let participante = await prisma.participante.findUnique({ where: { dni } });
 
-    // 2. Si no existe, lo creamos. Si existe, actualizamos sus datos (incluyendo fecha)
+    // 4. Lo creamos o actualizamos
     if (!participante) {
       participante = await prisma.participante.create({
         data: { dni, nombre, apellido, email, celular, localidadId, fechaNacimiento }
@@ -34,18 +46,9 @@ export async function autoInscripcionAction(prevState: any, formData: FormData) 
       });
     }
 
-    // 3. Verificar si ya está inscripto en este evento
-    const inscripcionPrevia = await prisma.inscripcion.findFirst({
-      where: { eventoId, participanteId: participante.id }
-    });
-
-    if (inscripcionPrevia) {
-      return { error: 'Ya estás inscripto en este evento.' };
-    }
-
-    // 4. Crear la inscripción
+    // 5. Crear la inscripción (usando el ID del rol que encontramos o creamos)
     const nuevaInscripcion = await prisma.inscripcion.create({
-      data: { eventoId, participanteId: participante.id, rolId }
+      data: { eventoId, participanteId: participante.id, rolId: rol.id }
     });
 
     // 5. Generar el QR

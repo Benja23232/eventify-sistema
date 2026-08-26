@@ -70,8 +70,12 @@ export default async function Dashboard() {
           <Link href="/inscripciones" className="text-neutral-400 hover:text-white font-medium transition-colors">INSCRIPCIONES</Link>
           <Link href="/participantes" className="text-neutral-400 hover:text-white font-medium transition-colors">PARTICIPANTES</Link>
           
+          {/* SECCIÓN EXCLUSIVA PARA SUPER ADMINS */}
           {esSuperAdmin && (
-            <Link href="/admins" className="text-neutral-400 hover:text-white font-medium transition-colors">ADMINISTRADORES</Link>
+            <>
+              <Link href="/admins" className="text-neutral-400 hover:text-white font-medium transition-colors">ADMINISTRADORES</Link>
+              <Link href="/localidades" className="text-emerald-500 hover:text-emerald-400 font-medium transition-colors">LOCALIDADES</Link>
+            </>
           )}
         </nav>
 
@@ -88,6 +92,7 @@ export default async function Dashboard() {
             >
               + Nuevo Evento
             </Link>
+
           </aside>
 
           {/* CONTENIDO PRINCIPAL */}

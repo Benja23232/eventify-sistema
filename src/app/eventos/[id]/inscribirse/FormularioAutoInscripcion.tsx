@@ -3,7 +3,7 @@
 import React, { useActionState } from 'react';
 import { autoInscripcionAction } from './actions';
 
-export default function FormularioAutoInscripcion({ eventoId, localidades, roles }: any) {
+export default function FormularioAutoInscripcion({ eventoId, localidades }: any) {
   const [state, formAction, isPending] = useActionState(autoInscripcionAction, null);
 
   if (state?.success) {
@@ -49,7 +49,6 @@ export default function FormularioAutoInscripcion({ eventoId, localidades, roles
           <input type="text" name="celular" className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-white focus:border-amber-500 focus:outline-none transition-colors" />
         </div>
         
-        {/* NUEVO CAMPO: Fecha de Nacimiento */}
         <div>
           <label className="block text-neutral-400 text-xs font-semibold mb-1">Fecha de Nacimiento *</label>
           <input required type="date" name="fechaNacimiento" className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-white focus:border-amber-500 focus:outline-none transition-colors [color-scheme:dark]" />
@@ -66,13 +65,16 @@ export default function FormularioAutoInscripcion({ eventoId, localidades, roles
         </div>
       </div>
 
+      {/* CAMPO MODIFICADO A TEXTO LIBRE */}
       <div>
         <label className="block text-neutral-400 text-xs font-semibold mb-1">¿Cómo participás? *</label>
-        <select required name="rolId" className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-white focus:border-amber-500 focus:outline-none transition-colors">
-          {roles.map((rol: any) => (
-            <option key={rol.id} value={rol.id}>{rol.nombre}</option>
-          ))}
-        </select>
+        <input 
+          required 
+          type="text" 
+          name="rolNombre" 
+          placeholder="Ej: Asistente, Orador, Invitado..." 
+          className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-white focus:border-amber-500 focus:outline-none transition-colors" 
+        />
       </div>
 
       <button 
