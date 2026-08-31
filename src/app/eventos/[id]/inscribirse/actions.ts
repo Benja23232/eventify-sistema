@@ -19,17 +19,45 @@ export async function autoInscripcionAction(prevState: any, formData: FormData) 
     const fechaNacimientoStr = formData.get('fechaNacimiento') as string;
     const fechaNacimiento = new Date(fechaNacimientoStr);
 
-    // 1. Buscamos si ya existe un rol con ese texto exacto
+    // NUEVOS DATOS: Médicos y Adicionales
+    const grupoSanguineo = formData.get('grupoSanguineo') as string;
+    const obraSocial = formData.get('obraSocial') as string;
+    const observaciones = formData.get('observaciones') as string;
+
+    // Lógica para Medicación, Dieta y Vacunación
+    const medicacionSelect = formData.get('medicacionSelect') as string;
+    const medicacion = medicacionSelect === 'si' ? (formData.get('medicacionDetalle') as string) : 'No';
+
+    const dietaSelect = formData.get('dietaSelect') as string;
+    const dieta = dietaSelect === 'si' ? (formData.get('dietaDetalle') as string) : 'No';
+
+    const vacunadoSelect = formData.get('vacunadoSelect') as string;
+    const vacunado = vacunadoSelect === 'si' ? (formData.get('vacunadoDetalle') as string) : 'No';
+
+    // 1. Buscamos o creamos el rol
     let rol = await prisma.rol.findFirst({
       where: { nombre: rolNombreTexto }
     });
 
-    // 2. Si el rol no existe en la base de datos, lo creamos
     if (!rol) {
-      rol = await prisma.rol.create({
-        data: { nombre: rolNombreTexto }
-      });
+      rol = await prisma.rol.create({ data: { nombre: rolNombreTexto } });
     }
+
+    // 2. Preparamos los datos completos del participante
+    const dataParticipante = {
+      nombre, 
+      apellido, 
+      email, 
+      celular, 
+      localidadId, 
+      fechaNacimiento,
+      grupoSanguineo,
+      obraSocial,
+      medicacion,
+      dieta,
+      vacunado,
+      observaciones
+    };
 
     // 3. Buscar si el participante ya existe por DNI
     let participante = await prisma.participante.findUnique({ where: { dni } });
@@ -37,21 +65,30 @@ export async function autoInscripcionAction(prevState: any, formData: FormData) 
     // 4. Lo creamos o actualizamos
     if (!participante) {
       participante = await prisma.participante.create({
-        data: { dni, nombre, apellido, email, celular, localidadId, fechaNacimiento }
+        data: { dni, ...dataParticipante }
       });
     } else {
       participante = await prisma.participante.update({
         where: { dni },
-        data: { nombre, apellido, email, celular, localidadId, fechaNacimiento }
+        data: dataParticipante
       });
     }
 
-    // 5. Crear la inscripción (usando el ID del rol que encontramos o creamos)
+    // 5. Verificar si ya estaba inscripto (¡Para evitar duplicados si tocan dos veces el botón!)
+    const inscripcionExistente = await prisma.inscripcion.findFirst({
+      where: { eventoId, participanteId: participante.id }
+    });
+
+    if (inscripcionExistente) {
+       return { error: 'Ya estás inscripto en este evento.' };
+    }
+
+    // 6. Crear la inscripción definitiva
     const nuevaInscripcion = await prisma.inscripcion.create({
       data: { eventoId, participanteId: participante.id, rolId: rol.id }
     });
 
-    // 5. Generar el QR
+    // 7. Generar el QR
     const qrData = JSON.stringify({
       inscripcionId: nuevaInscripcion.id,
       dni: participante.dni,
@@ -59,7 +96,7 @@ export async function autoInscripcionAction(prevState: any, formData: FormData) 
     });
     const qrImage = await QRCode.toDataURL(qrData);
 
-    // 6. Enviar el correo con Nodemailer
+    // 8. Enviar el correo con Nodemailer
     if (email && process.env.EMAIL_USER && process.env.EMAIL_PASS) {
       const transporter = nodemailer.createTransport({
         service: 'gmail',
