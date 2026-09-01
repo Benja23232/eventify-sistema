@@ -22,15 +22,12 @@ export async function loginAction(formData: FormData) {
       return { success: false, message: 'Credenciales inválidas.' };
     }
 
-    // Nota: Si en tu base de datos pusiste contraseñas de prueba sin hashear, 
-    // podés comparar directo (password === admin.password). Si usas bcrypt, usas bcrypt.compare:
     const passwordValida = password === admin.password || await bcrypt.compare(password, admin.password);
 
     if (!passwordValida) {
       return { success: false, message: 'Contraseña incorrecta.' };
     }
 
-    // Guardamos el ID del admin en una Cookie segura por 1 día
     const cookieStore = await cookies();
     cookieStore.set('admin_id', admin.id.toString(), {
       httpOnly: true,
@@ -81,13 +78,31 @@ export async function crearEvento(formData: FormData) {
 }
 
 // --- 2. ACCIÓN PARA CREAR UN PARTICIPANTE ---
+// --- 2. ACCIÓN PARA CREAR UN PARTICIPANTE (Desde el panel) ---
 export async function crearParticipante(formData: FormData) {
-  const nombre = formData.get('nombre') as string
-  const apellido = formData.get('apellido') as string
-  const dni = formData.get('dni') as string
-  const fechaNacimiento = new Date(formData.get('fechaNacimiento') as string)
-  const celular = formData.get('celular') as string
-  const localidadId = parseInt(formData.get('localidadId') as string)
+  const nombre = formData.get('nombre') as string;
+  const apellido = formData.get('apellido') as string;
+  const dni = formData.get('dni') as string;
+  const email = formData.get('email') as string;
+  const celular = formData.get('celular') as string;
+  const localidadId = parseInt(formData.get('localidadId') as string);
+  
+  const fechaNacimientoStr = formData.get('fechaNacimiento') as string;
+  const fechaNacimiento = new Date(fechaNacimientoStr);
+
+  const grupoSanguineo = formData.get('grupoSanguineo') as string;
+  const obraSocial = formData.get('obraSocial') as string;
+  const observaciones = formData.get('observaciones') as string;
+
+  // Lógica Sí/No para campos médicos
+  const medicacionSelect = formData.get('medicacionSelect') as string;
+  const medicacion = medicacionSelect === 'si' ? (formData.get('medicacionDetalle') as string) : 'No';
+
+  const dietaSelect = formData.get('dietaSelect') as string;
+  const dieta = dietaSelect === 'si' ? (formData.get('dietaDetalle') as string) : 'No';
+
+  const vacunadoSelect = formData.get('vacunadoSelect') as string;
+  const vacunacion = vacunadoSelect === 'si' ? (formData.get('vacunadoDetalle') as string) : 'No';
 
   try {
     await prisma.participante.create({
@@ -95,16 +110,23 @@ export async function crearParticipante(formData: FormData) {
         nombre: nombre.toUpperCase(),
         apellido: apellido.toUpperCase(),
         dni,
-        fechaNacimiento,
+        email: email ? email.toLowerCase() : '',
         celular,
+        fechaNacimiento,
         localidadId,
+        grupoSanguineo,
+        obraSocial,
+        medicacion,
+        dieta,
+        vacunacion,
+        observaciones
       }
-    })
-    revalidatePath('/participantes')
-    redirect('/participantes')
+    });
+    revalidatePath('/participantes');
+    redirect('/participantes');
   } catch (error) {
-    console.error('Error al crear participante:', error)
-    return { success: false, message: 'Error al guardar. ¿El DNI ya existe?' }
+    console.error('Error al crear participante:', error);
+    return { success: false, message: 'Error al guardar. ¿El DNI ya existe?' };
   }
 }
 
@@ -231,20 +253,37 @@ export async function crearParticipanteEInscripcion(formData: FormData) {
     const eventoId = parseInt(formData.get('eventoId') as string);
     const rolId = parseInt(formData.get('rolId') as string);
 
-    // Creamos al participante manejando de forma segura el email opcional
+    const grupoSanguineo = formData.get('grupoSanguineo') as string;
+    const obraSocial = formData.get('obraSocial') as string;
+    const observaciones = formData.get('observaciones') as string;
+
+    const medicacionSelect = formData.get('medicacionSelect') as string;
+    const medicacion = medicacionSelect === 'si' ? (formData.get('medicacionDetalle') as string) : 'No';
+
+    const dietaSelect = formData.get('dietaSelect') as string;
+    const dieta = dietaSelect === 'si' ? (formData.get('dietaDetalle') as string) : 'No';
+
+    const vacunadoSelect = formData.get('vacunadoSelect') as string;
+    const vacunacion = vacunadoSelect === 'si' ? (formData.get('vacunadoDetalle') as string) : 'No';
+
     const nuevoParticipante = await prisma.participante.create({
       data: {
         dni,
         nombre: nombre.toUpperCase(),
         apellido: apellido.toUpperCase(),
         celular,
-        email: email ? email.toLowerCase() : null,
+        email: email ? email.toLowerCase() : '',
         fechaNacimiento,
-        localidadId
+        localidadId,
+        grupoSanguineo,
+        obraSocial,
+        medicacion,
+        dieta,
+        vacunacion,
+        observaciones
       }
     });
 
-    // Lo inscribimos al evento y guardamos la inscripción para obtener su ID único
     const nuevaInscripcion = await prisma.inscripcion.create({
       data: {
         participanteId: nuevoParticipante.id,
@@ -253,16 +292,14 @@ export async function crearParticipanteEInscripcion(formData: FormData) {
       }
     });
 
-    // Buscamos el evento para el correo con QR
     const eventoInfo = await prisma.evento.findUnique({ where: { id: eventoId } });
 
-    // Si el usuario cargó un correo, enviamos el mail con el QR apuntando a la entrada digital
     if (email && eventoInfo) {
       await enviarMailConQR({
         emailDestino: email,
         nombreParticipante: `${nombre} ${apellido}`,
         nombreEvento: eventoInfo.nombre,
-        inscripcionId: nuevaInscripcion.id, // ← Pasamos el ID de la inscripción
+        inscripcionId: nuevaInscripcion.id,
       });
     }
 
@@ -286,19 +323,18 @@ export async function crearAdmin(formData: FormData) {
 
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
-    const rol = formData.get('rol') as string; // 'ROLE_SUPER_ADMIN' o 'ROLE_ADMIN'
+    const rol = formData.get('rol') as string; 
     const localidadIdStr = formData.get('localidadId') as string;
     const localidadId = localidadIdStr ? parseInt(localidadIdStr) : null;
 
-    // Hasheamos la contraseña por seguridad
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await prisma.admin.create({
       data: {
         email,
         password: hashedPassword,
-        roles: [rol], // Guardamos el rol en formato JSON array
-        localidadId: rol === 'ROLE_SUPER_ADMIN' ? null : localidadId // Los Super Admin no llevan localidad fija
+        roles: [rol], 
+        localidadId: rol === 'ROLE_SUPER_ADMIN' ? null : localidadId 
       }
     });
 
@@ -320,7 +356,6 @@ export async function eliminarAdmin(id: number) {
       return { success: false, message: 'No autorizado.' };
     }
 
-    // Evitamos que el Super Admin se borre a sí mismo por accidente
     if (session?.id === id) {
       return { success: false, message: 'No puedes eliminar tu propia cuenta de Super Admin.' };
     }
