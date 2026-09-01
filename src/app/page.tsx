@@ -64,13 +64,12 @@ export default async function Dashboard() {
           </div>
         </header>
 
-        {/* NAVEGACIÓN CON SCROLL HORIZONTAL EN MÓVIL */}
+        {/* NAVEGACIÓN */}
         <nav className="flex gap-6 md:gap-8 border-b border-neutral-800 mb-8 md:mb-10 pb-4 overflow-x-auto whitespace-nowrap text-sm">
           <Link href="/" className="text-amber-500 font-bold border-b-2 border-amber-500 pb-[18px]">EVENTOS</Link>
           <Link href="/inscripciones" className="text-neutral-400 hover:text-white font-medium transition-colors">INSCRIPCIONES</Link>
           <Link href="/participantes" className="text-neutral-400 hover:text-white font-medium transition-colors">PARTICIPANTES</Link>
           
-          {/* SECCIÓN EXCLUSIVA PARA SUPER ADMINS */}
           {esSuperAdmin && (
             <>
               <Link href="/admins" className="text-neutral-400 hover:text-white font-medium transition-colors">ADMINISTRADORES</Link>
@@ -92,7 +91,6 @@ export default async function Dashboard() {
             >
               + Nuevo Evento
             </Link>
-
           </aside>
 
           {/* CONTENIDO PRINCIPAL */}
@@ -102,39 +100,49 @@ export default async function Dashboard() {
             {eventoDestacado ? (
               <Link 
                 href={`/eventos/${eventoDestacado.id}`}
-                className="block bg-neutral-900/50 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-neutral-800 relative overflow-hidden group hover:border-amber-500 transition-all cursor-pointer shadow-lg hover:shadow-amber-500/10"
+                className="block bg-neutral-900/50 backdrop-blur-xl rounded-3xl border border-neutral-800 relative overflow-hidden group hover:border-amber-500 transition-all cursor-pointer shadow-lg hover:shadow-amber-500/10 min-h-[300px] flex flex-col justify-end"
               >
-                {/* Número gigante de fondo con animación */}
-                <div className="absolute top-0 right-0 p-6 md:p-8 opacity-5 pointer-events-none transition-transform duration-500 group-hover:scale-110 group-hover:opacity-10">
-                  <span className="text-7xl md:text-9xl font-black text-white">01</span>
-                </div>
+                {/* IMAGEN DE FONDO */}
+                {eventoDestacado.imagen ? (
+                  <>
+                    <img 
+                      src={eventoDestacado.imagen} 
+                      alt={eventoDestacado.nombre} 
+                      className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-40 transition-opacity duration-500 group-hover:scale-105" 
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/80 to-transparent"></div>
+                  </>
+                ) : (
+                  <div className="absolute top-0 right-0 p-6 md:p-8 opacity-5 pointer-events-none transition-transform duration-500 group-hover:scale-110 group-hover:opacity-10">
+                    <span className="text-7xl md:text-9xl font-black text-white">01</span>
+                  </div>
+                )}
                 
-                <div className="relative z-10">
+                <div className="relative z-10 p-6 sm:p-8">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-amber-500 font-bold text-xs uppercase tracking-widest bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+                    <span className="text-amber-500 font-bold text-xs uppercase tracking-widest bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 backdrop-blur-md">
                       Próximo Evento
                     </span>
-                    <span className="bg-neutral-800 text-neutral-300 text-xs font-semibold px-3 py-1 rounded-full border border-neutral-700">
+                    <span className="bg-neutral-800/80 text-neutral-300 text-xs font-semibold px-3 py-1 rounded-full border border-neutral-700 backdrop-blur-md">
                       📍 {eventoDestacado.localidad?.nombre || 'General'}
                     </span>
                   </div>
 
-                  {/* Título que cambia de color al hacer hover en la tarjeta */}
-                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mt-4 mb-2 group-hover:text-amber-400 transition-colors">
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mt-4 mb-2 group-hover:text-amber-400 transition-colors drop-shadow-md">
                     {eventoDestacado.nombre}
                   </h2>
                   
-                  <p className="text-neutral-400 max-w-md text-sm sm:text-base">
+                  <p className="text-neutral-300 max-w-xl text-sm sm:text-base line-clamp-2 drop-shadow-md">
                     {eventoDestacado.descripcion}
                   </p>
                   
                   <div className="flex gap-6 mt-6 md:mt-8">
-                    <div>
-                      <p className="text-neutral-500 text-xs uppercase font-semibold tracking-wider">Fecha</p>
+                    <div className="bg-neutral-950/50 p-3 rounded-xl border border-neutral-800/50 backdrop-blur-sm">
+                      <p className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider mb-1">Fecha</p>
                       <p className="text-white font-bold text-sm sm:text-base">{formatearFecha(eventoDestacado.fechaInicio)}</p>
                     </div>
-                    <div>
-                      <p className="text-neutral-500 text-xs uppercase font-semibold tracking-wider">Inscriptos</p>
+                    <div className="bg-neutral-950/50 p-3 rounded-xl border border-neutral-800/50 backdrop-blur-sm">
+                      <p className="text-neutral-400 text-[10px] uppercase font-bold tracking-wider mb-1">Inscriptos</p>
                       <p className="text-white font-bold text-sm sm:text-base">{eventoDestacado._count.inscripciones}</p>
                     </div>
                   </div>
@@ -150,18 +158,39 @@ export default async function Dashboard() {
             {otrosEventos.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {otrosEventos.map((evento) => (
-                  <div key={evento.id} className="bg-neutral-900/50 p-6 rounded-2xl border border-neutral-800 hover:border-neutral-600 transition-all flex flex-col justify-between">
-                    <div>
-                      <div className="flex justify-between items-start mb-2 gap-2">
-                        <h3 className="font-bold text-white text-base md:text-lg">{evento.nombre}</h3>
-                        <span className="text-[10px] bg-neutral-800 text-neutral-300 px-2.5 py-1 rounded-full border border-neutral-700 shrink-0">
-                          {evento.localidad?.nombre || 'General'}
-                        </span>
+                  <Link 
+                    key={evento.id} 
+                    href={`/eventos/${evento.id}`} 
+                    className="bg-neutral-900/50 rounded-2xl border border-neutral-800 hover:border-amber-500/50 transition-all flex flex-col overflow-hidden group"
+                  >
+                    {/* MINIATURA DEL EVENTO */}
+                    {evento.imagen && (
+                      <div className="w-full h-32 overflow-hidden relative">
+                        <img 
+                          src={evento.imagen} 
+                          alt={evento.nombre} 
+                          className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500" 
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-neutral-900/50 to-transparent"></div>
                       </div>
-                      <p className="text-neutral-500 text-xs sm:text-sm mb-4">🗓️ {formatearFecha(evento.fechaInicio)} • 👥 {evento._count.inscripciones} inscriptos</p>
+                    )}
+
+                    <div className="p-6 flex flex-col justify-between flex-1">
+                      <div>
+                        <div className="flex justify-between items-start mb-2 gap-2">
+                          <h3 className="font-bold text-white text-base md:text-lg group-hover:text-amber-400 transition-colors line-clamp-1">{evento.nombre}</h3>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 mb-4">
+                          <span className="text-[10px] bg-neutral-800 text-neutral-300 px-2 py-1 rounded-md border border-neutral-700 shrink-0 uppercase font-bold">
+                            {evento.localidad?.nombre || 'General'}
+                          </span>
+                        </div>
+
+                        <p className="text-neutral-500 text-xs sm:text-sm font-medium">🗓️ {formatearFecha(evento.fechaInicio)} • 👥 {evento._count.inscripciones} inscriptos</p>
+                      </div>
                     </div>
-                    <Link href={`/eventos/${evento.id}`} className="text-amber-500 text-sm font-semibold hover:underline">Ver detalles →</Link>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}

@@ -8,7 +8,6 @@ import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { getSession } from './auth';
 
-// --- ACCIÓN DE LOGIN ---
 export async function loginAction(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
@@ -32,7 +31,7 @@ export async function loginAction(formData: FormData) {
     cookieStore.set('admin_id', admin.id.toString(), {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      maxAge: 60 * 60 * 24, // 24 horas
+      maxAge: 60 * 60 * 24,
       path: '/'
     });
 
@@ -43,42 +42,42 @@ export async function loginAction(formData: FormData) {
   }
 }
 
-// --- ACCIÓN DE LOGOUT ---
 export async function logoutAction() {
   const cookieStore = await cookies();
   cookieStore.delete('admin_id');
   redirect('/login');
 }
 
-// --- 1. ACCIÓN PARA CREAR UN EVENTO ---
 export async function crearEvento(formData: FormData) {
-  const nombre = formData.get('nombre') as string
-  const descripcion = formData.get('descripcion') as string
-  const fechaInicio = new Date(formData.get('fechaInicio') as string)
-  const fechaFin = new Date(formData.get('fechaFin') as string)
-  const localidadId = parseInt(formData.get('localidadId') as string)
+  const nombre = formData.get('nombre') as string;
+  const descripcion = formData.get('descripcion') as string;
+  const imagen = formData.get('imagen') as string; 
+  const fechaInicio = new Date(formData.get('fechaInicio') as string);
+  const fechaFin = new Date(formData.get('fechaFin') as string);
+  const localidadIdStr = formData.get('localidadId') as string;
+  const localidadId = localidadIdStr ? parseInt(localidadIdStr) : null;
 
   try {
     await prisma.evento.create({
       data: {
         nombre,
         descripcion,
+        imagen: imagen ? imagen : null, 
         fechaInicio,
         fechaFin,
         localidadId,
         inscripcionAdmin: true
       }
-    })
-    revalidatePath('/')
-    redirect('/') 
+    });
   } catch (error) {
-    console.error('Error al crear evento:', error)
-    return { success: false, message: 'Error al guardar el evento.' }
+    console.error('Error al crear evento:', error);
+    return { success: false, message: 'Error al guardar el evento.' };
   }
+
+  revalidatePath('/');
+  redirect('/'); 
 }
 
-// --- 2. ACCIÓN PARA CREAR UN PARTICIPANTE ---
-// --- 2. ACCIÓN PARA CREAR UN PARTICIPANTE (Desde el panel) ---
 export async function crearParticipante(formData: FormData) {
   const nombre = formData.get('nombre') as string;
   const apellido = formData.get('apellido') as string;
@@ -94,7 +93,6 @@ export async function crearParticipante(formData: FormData) {
   const obraSocial = formData.get('obraSocial') as string;
   const observaciones = formData.get('observaciones') as string;
 
-  // Lógica Sí/No para campos médicos
   const medicacionSelect = formData.get('medicacionSelect') as string;
   const medicacion = medicacionSelect === 'si' ? (formData.get('medicacionDetalle') as string) : 'No';
 
@@ -122,15 +120,15 @@ export async function crearParticipante(formData: FormData) {
         observaciones
       }
     });
-    revalidatePath('/participantes');
-    redirect('/participantes');
   } catch (error) {
     console.error('Error al crear participante:', error);
     return { success: false, message: 'Error al guardar. ¿El DNI ya existe?' };
   }
+
+  revalidatePath('/participantes');
+  redirect('/participantes');
 }
 
-// --- 3. ACCIÓN PARA INSCRIPCIÓN RÁPIDA ---
 export async function inscribirExpress(formData: FormData) {
   const dni = formData.get('dni') as string
   const eventoId = parseInt(formData.get('eventoId') as string)
@@ -162,7 +160,6 @@ export async function inscribirExpress(formData: FormData) {
   }
 }
 
-// --- 4. ACCIÓN PARA CREAR UNA INSCRIPCIÓN (Manual/Completa) ---
 export async function crearInscripcion(formData: FormData) {
   const participanteId = parseInt(formData.get('participanteId') as string)
   const eventoId = parseInt(formData.get('eventoId') as string)
@@ -172,16 +169,15 @@ export async function crearInscripcion(formData: FormData) {
     await prisma.inscripcion.create({ 
       data: { participanteId, eventoId, rolId } 
     })
-    revalidatePath('/inscripciones')
-    revalidatePath('/')
-    redirect('/inscripciones')
   } catch (error) {
     console.error('Error al crear inscripción:', error)
     return { success: false, message: 'Error al registrar la inscripción.' }
   }
-}
 
-// --- 5. ACCIONES PARA ELIMINAR ---
+  revalidatePath('/inscripciones')
+  revalidatePath('/')
+  redirect('/inscripciones')
+}
 
 export async function eliminarEvento(id: number) {
   try {
@@ -213,7 +209,6 @@ export async function eliminarInscripcion(id: number) {
   }
 }
 
-// --- 6. ACCIÓN PARA BUSCAR PARTICIPANTE EN VIVO ---
 export async function buscarParticipantePorDni(dni: string) {
   try {
     const participante = await prisma.participante.findUnique({
@@ -235,7 +230,6 @@ export async function buscarParticipantePorDni(dni: string) {
   }
 }
 
-// --- 7. ACCIÓN PARA CREAR PARTICIPANTE E INSCRIBIRLO DE UNA + QR ---
 export async function crearParticipanteEInscripcion(formData: FormData) {
   try {
     const dni = formData.get('dni') as string;
